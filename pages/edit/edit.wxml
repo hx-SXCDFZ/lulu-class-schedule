@@ -1,0 +1,88 @@
+<!--pages/edit/edit.wxml-->
+<view class="container">
+  <view class="header">
+    <text class="title">{{mode === 'add' ? '添加课程' : '编辑课程'}}</text>
+  </view>
+
+  <scroll-view scroll-y="true" class="form-container">
+    <view class="section-title">课程信息</view>
+
+    <view class="form-item">
+      <label class="form-label">课程名称 <text class="required">*</text></label>
+      <input 
+        type="text" 
+        placeholder="请输入课程名称，如：高等数学" 
+        value="{{form.name}}" 
+        bindinput="onInputChange" 
+        data-field="name"
+      />
+    </view>
+
+    <view class="form-item">
+      <label class="form-label">开始时间 <text class="required">*</text></label>
+      <input 
+        type="time" 
+        placeholder="08:00" 
+        value="{{form.startTime}}" 
+        bindinput="onInputChange" 
+        data-field="startTime"
+      />
+    </view>
+
+    <view class="form-item">
+      <label class="form-label">结束时间 <text class="required">*</text></label>
+      <input 
+        type="time" 
+        placeholder="09:50" 
+        value="{{form.endTime}}" 
+        bindinput="onInputChange" 
+        data-field="endTime"
+      />
+    </view>
+
+    <view class="section-title">课程详情</view>
+
+    <view class="form-item">
+      <label class="form-label">上课地点</label>
+      <input 
+        type="text" 
+        placeholder="如：教学楼A101" 
+        value="{{form.location}}" 
+        bindinput="onInputChange" 
+        data-field="location"
+      />
+    </view>
+
+    <view class="form-item">
+      <label class="form-label">任课教师</label>
+      <input 
+        type="text" 
+        placeholder="如：王老师" 
+        value="{{form.teacher}}" 
+        bindinput="onInputChange" 
+        data-field="teacher"
+      />
+    </view>
+
+    <view class="form-item">
+      <label class="form-label">备注</label>
+      <textarea 
+        placeholder="可添加任何备注信息" 
+        value="{{form.notes}}" 
+        bindinput="onInputChange" 
+        data-field="notes"
+        maxlength="200"
+      />
+      <text class="char-count">{{form.notes?.length || 0}}/200</text>
+    </view>
+
+    <view class="btn-group">
+      <button class="btn-primary" bindtap="saveCourse">保存</button>
+      <button class="btn-secondary" bindtap="goBack">取消</button>
+    </view>
+
+    <view wx:if="{{mode === 'edit'}}" class="form-item delete-section">
+      <button class="btn-danger" bindtap="deleteCourse">删除此课程</button>
+    </view>
+  </scroll-view>
+</view>

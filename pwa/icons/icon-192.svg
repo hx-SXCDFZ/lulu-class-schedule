@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="课程表图标">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#22c55e" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="176" height="176" rx="40" fill="url(#g)" />
+  <rect x="36" y="40" width="120" height="112" rx="14" fill="#ffffff" opacity="0.98" />
+  <rect x="36" y="40" width="120" height="26" rx="14" fill="#0f172a" />
+  <circle cx="56" cy="53" r="4" fill="#22c55e" />
+  <circle cx="72" cy="53" r="4" fill="#f59e0b" />
+  <circle cx="88" cy="53" r="4" fill="#ef4444" />
+  <rect x="50" y="82" width="44" height="10" rx="5" fill="#0f766e" />
+  <rect x="50" y="104" width="92" height="10" rx="5" fill="#86efac" />
+  <rect x="50" y="126" width="72" height="10" rx="5" fill="#14b8a6" />
+</svg>

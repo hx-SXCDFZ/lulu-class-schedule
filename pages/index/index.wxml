@@ -1,0 +1,57 @@
+<!--pages/index/index.wxml-->
+<view class="container">
+  <view class="welcome-section">
+    <view class="welcome-icon">📚</view>
+    <text class="welcome-title">课程表小程序</text>
+    <text class="welcome-subtitle">轻松管理你的课程</text>
+  </view>
+
+  <view class="quick-actions">
+    <view class="action-card" bindtap="navigateToSchedule">
+      <text class="action-icon">📋</text>
+      <text class="action-title">查看课表</text>
+      <text class="action-desc">查看所有已添加的课程</text>
+    </view>
+
+    <view class="action-card" bindtap="navigateToImport">
+      <text class="action-icon">📸</text>
+      <text class="action-title">导入课程</text>
+      <text class="action-desc">从图片或文本导入课程</text>
+    </view>
+
+    <view class="action-card" bindtap="navigateToEdit">
+      <text class="action-icon">➕</text>
+      <text class="action-title">添加课程</text>
+      <text class="action-desc">手动添加新课程</text>
+    </view>
+  </view>
+
+  <view class="info-section">
+    <view class="info-card">
+      <text class="info-number">{{courseCount}}</text>
+      <text class="info-label">已添加课程</text>
+    </view>
+  </view>
+
+  <view class="features-section">
+    <text class="section-title">✨ 功能特性</text>
+    <view class="feature-list">
+      <view class="feature-item">
+        <text class="feature-icon">✓</text>
+        <text class="feature-text">图片识别导入 - 拍照即可识别课表</text>
+      </view>
+      <view class="feature-item">
+        <text class="feature-icon">✓</text>
+        <text class="feature-text">灵活编辑 - 随时修改课程信息</text>
+      </view>
+      <view class="feature-item">
+        <text class="feature-icon">✓</text>
+        <text class="feature-text">本地存储 - 数据保存在手机本地</text>
+      </view>
+      <view class="feature-item">
+        <text class="feature-icon">✓</text>
+        <text class="feature-text">实时更新 - 课程变更立即生效</text>
+      </view>
+    </view>
+  </view>
+</view>

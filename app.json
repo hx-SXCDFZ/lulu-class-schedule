@@ -1,0 +1,37 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/schedule/schedule",
+    "pages/edit/edit",
+    "pages/import/import"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#2c3e50",
+    "navigationBarTitleText": "课程表",
+    "navigationBarTextStyle": "white",
+    "enablePullDownRefresh": false,
+    "pageOrientation": "portrait"
+  },
+  "tabBar": {
+    "color": "#999",
+    "selectedColor": "#2c3e50",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/schedule/schedule",
+        "text": "课表",
+        "iconPath": "images/schedule.png",
+        "selectedIconPath": "images/schedule-active.png"
+      },
+      {
+        "pagePath": "pages/index/index",
+        "text": "导入",
+        "iconPath": "images/import.png",
+        "selectedIconPath": "images/import-active.png"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json"
+}

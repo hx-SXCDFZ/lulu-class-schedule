@@ -1,0 +1,48 @@
+<!--pages/schedule/schedule.wxml-->
+<view class="container">
+  <view class="header">
+    <text class="title">课程表</text>
+    <button class="btn-add" bindtap="navigateToEdit">+ 添加课程</button>
+  </view>
+
+  <scroll-view scroll-y="true" class="schedule-list">
+    <view wx:if="{{courses.length === 0}}" class="empty-state">
+      <text class="empty-state-text">暂无课程\n点击右上角添加或导入课程</text>
+    </view>
+
+    <view wx:else>
+      <view class="schedule-item" wx:for="{{courses}}" wx:key="id">
+        <view class="item-header">
+          <text class="course-name">{{item.name}}</text>
+          <view class="item-actions">
+            <button class="btn-small btn-edit" bindtap="editCourse" data-id="{{item.id}}">编辑</button>
+            <button class="btn-small btn-delete" bindtap="deleteCourse" data-id="{{item.id}}">删除</button>
+          </view>
+        </view>
+        <view class="item-content">
+          <view class="item-row">
+            <text class="label">时间:</text>
+            <text class="value">{{item.startTime}} - {{item.endTime}}</text>
+          </view>
+          <view class="item-row">
+            <text class="label">地点:</text>
+            <text class="value">{{item.location || '-'}}</text>
+          </view>
+          <view class="item-row">
+            <text class="label">教师:</text>
+            <text class="value">{{item.teacher || '-'}}</text>
+          </view>
+          <view wx:if="{{item.notes}}" class="item-row">
+            <text class="label">备注:</text>
+            <text class="value">{{item.notes}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="bottom-actions">
+    <button class="btn-primary" bindtap="navigateToImport">从图片导入</button>
+    <button class="btn-secondary" bindtap="exportSchedule">导出课程表</button>
+  </view>
+</view>

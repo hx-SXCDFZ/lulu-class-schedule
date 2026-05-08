@@ -1,0 +1,78 @@
+<!--pages/import/import.wxml-->
+<view class="container">
+  <view class="header">
+    <text class="title">导入课程</text>
+  </view>
+
+  <scroll-view scroll-y="true" class="import-content">
+    <view class="section">
+      <text class="section-title">方式一：从图片导入（OCR）</text>
+      <view class="section-content">
+        <text class="description">支持拍照或上传课表图片，系统将自动识别课程信息</text>
+        <button class="btn-upload" bindtap="chooseImage">
+          <text class="btn-icon">📸</text>
+          <text class="btn-text">上传课表图片</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="divider"></view>
+
+    <view class="section">
+      <text class="section-title">方式二：手动添加</text>
+      <view class="section-content">
+        <text class="description">直接手动添加课程信息</text>
+        <button class="btn-add-manual" bindtap="navigateToEdit">
+          <text class="btn-icon">➕</text>
+          <text class="btn-text">手动添加课程</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="divider"></view>
+
+    <view class="section">
+      <text class="section-title">方式三：粘贴课程信息</text>
+      <view class="section-content">
+        <text class="description">在下方粘贴课程信息，每行一条</text>
+        <textarea 
+          placeholder="格式示例：&#10;高等数学 08:00-09:50 教学楼A101 王老师&#10;英语 10:00-11:50 教学楼B202 李老师" 
+          value="{{pasteText}}" 
+          bindinput="onPasteTextChange"
+          class="paste-textarea"
+        />
+        <button class="btn-paste" bindtap="parsePasteText">解析并导入</button>
+      </view>
+    </view>
+
+    <view class="tips-section">
+      <text class="tips-title">💡 使用提示</text>
+      <view class="tips-list">
+        <text class="tip-item">• 图片格式建议：清晰的JPG或PNG，建议1080×1920像素以上</text>
+        <text class="tip-item">• 手动粘贴时，请按照格式填写：课程名 时间 地点 教师</text>
+        <text class="tip-item">• 导入后可在课表页面编辑或删除课程</text>
+        <text class="tip-item">• 所有课程信息保存在本地，不会上传到服务器</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- OCR结果预览 -->
+  <modal 
+    wx:if="{{showOcrResult}}" 
+    title="识别结果"
+    confirm-text="保存"
+    cancel-text="取消"
+    bindconfirm="saveOcrResult"
+    bindcancel="cancelOcrResult"
+  >
+    <view class="ocr-preview">
+      <text class="preview-title">识别出以下课程：</text>
+      <view class="preview-list">
+        <view class="preview-item" wx:for="{{ocrCourses}}" wx:key="index">
+          <text class="preview-course-name">{{item.name}}</text>
+          <text class="preview-course-time">{{item.startTime}} - {{item.endTime}}</text>
+        </view>
+      </view>
+    </view>
+  </modal>
+</view>

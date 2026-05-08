@@ -1,0 +1,32 @@
+{
+  "miniprogramRoot": "miniprogram/",
+  "compileType": "miniprogram",
+  "projectname": "课程表小程序",
+  "description": "手机桌面课程表 - 支持从图片导入课程",
+  "appid": "wx1234567890abcdef",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "preloadFile": "",
+    "minified": true,
+    "newFeature": true,
+    "bigPackageSizeSupport": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "presets": null,
+      "plugins": []
+    },
+    "condition": false,
+    "lazyCodeLoading": "requiredComponents",
+    "useApiHook": true,
+    "useApiHostProcess": true
+  },
+  "condition": {},
+  "editorSetting": {
+    "tabIndent": "insertSpaces",
+    "tabSize": 2
+  }
+}

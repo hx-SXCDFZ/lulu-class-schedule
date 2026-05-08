@@ -1,0 +1,148 @@
+/* pages/edit/edit.wxss */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: #f5f5f5;
+}
+
+.header {
+  padding: 30rpx;
+  background-color: #2c3e50;
+  color: white;
+  text-align: center;
+  border-bottom: 2rpx solid #1a252f;
+}
+
+.title {
+  font-size: 36rpx;
+  font-weight: bold;
+}
+
+.form-container {
+  flex: 1;
+  padding: 30rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #2c3e50;
+  margin-top: 30rpx;
+  margin-bottom: 20rpx;
+  padding-bottom: 15rpx;
+  border-bottom: 2rpx solid #e0e0e0;
+}
+
+.form-item {
+  margin-bottom: 25rpx;
+  background-color: white;
+  padding: 15rpx;
+  border-radius: 8rpx;
+}
+
+.form-label {
+  font-size: 26rpx;
+  color: #333;
+  display: block;
+  margin-bottom: 10rpx;
+  font-weight: 500;
+}
+
+.required {
+  color: #e74c3c;
+  margin-left: 5rpx;
+}
+
+input {
+  width: 100%;
+  height: 70rpx;
+  border: 1rpx solid #ddd;
+  border-radius: 6rpx;
+  padding: 12rpx 15rpx;
+  font-size: 26rpx;
+  box-sizing: border-box;
+  background-color: #fafafa;
+}
+
+input:focus {
+  border-color: #3498db;
+  background-color: white;
+}
+
+textarea {
+  width: 100%;
+  height: 120rpx;
+  border: 1rpx solid #ddd;
+  border-radius: 6rpx;
+  padding: 12rpx 15rpx;
+  font-size: 26rpx;
+  box-sizing: border-box;
+  background-color: #fafafa;
+  font-family: inherit;
+}
+
+textarea:focus {
+  border-color: #3498db;
+  background-color: white;
+}
+
+.char-count {
+  font-size: 22rpx;
+  color: #999;
+  margin-top: 8rpx;
+  display: block;
+  text-align: right;
+}
+
+.btn-group {
+  display: flex;
+  gap: 15rpx;
+  margin: 40rpx 0;
+}
+
+.btn-primary,
+.btn-secondary {
+  flex: 1;
+  padding: 20rpx;
+  border: none;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+  color: white;
+}
+
+.btn-primary {
+  background-color: #27ae60;
+}
+
+.btn-secondary {
+  background-color: #95a5a6;
+}
+
+.btn-primary:active {
+  background-color: #229954;
+}
+
+.btn-secondary:active {
+  background-color: #7f8c8d;
+}
+
+.delete-section {
+  margin-top: 40rpx;
+  padding-bottom: 40rpx;
+}
+
+.btn-danger {
+  width: 100%;
+  padding: 20rpx;
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+}
+
+.btn-danger:active {
+  background-color: #c0392b;
+}
