@@ -58,10 +58,18 @@
 
     <section class="card">
       <h2>图片导入（OCR）</h2>
-      <p class="muted">首次识别会加载OCR库，识别后会自动尝试转成课程。</p>
+      <p class="muted">首次识别会加载OCR库，识别后会先生成候选课程，确认后再导入。</p>
       <input id="imageInput" type="file" accept="image/*" />
       <div class="actions">
-        <button class="btn" id="ocrBtn" type="button">识别图片并导入</button>
+        <button class="btn" id="ocrBtn" type="button">识别图片</button>
+      </div>
+      <div id="ocrResult" class="ocr-result" hidden>
+        <h3>识别候选</h3>
+        <ul id="ocrResultList" class="candidate-list"></ul>
+        <div class="actions">
+          <button class="btn" id="confirmOcrBtn" type="button">确认导入</button>
+          <button class="btn ghost" id="cancelOcrBtn" type="button">取消</button>
+        </div>
       </div>
       <pre id="ocrPreview" class="preview" hidden></pre>
     </section>

@@ -170,6 +170,42 @@ textarea {
   white-space: pre-wrap;
 }
 
+.ocr-result {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: #faffff;
+}
+
+.ocr-result h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
+.candidate-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.candidate-item {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  background: #fff;
+  color: var(--muted);
+}
+
+.candidate-item strong {
+  color: var(--text);
+  font-size: 16px;
+}
+
 .toast {
   position: fixed;
   bottom: 18px;

@@ -5,6 +5,7 @@ const DAY_SORT = DAY_ORDER.reduce((map, day, index) => {
   map[day] = index;
   return map;
 }, {});
+const OCR_STOP_WORDS = new Set(['早', '中', '晚', '上', '下', '周', '日', '和', '与', '及', '第', '节', '课', '课程', '课表', '时间', '地点', '教师', '老师', '备注', '编辑', '删除', '导出']);
 const PERIOD_TIME_RANGES = {
   1: ['08:00', '08:45'],
   2: ['08:55', '09:40'],
@@ -38,7 +39,7 @@ function extractCoursesFromText(text) {
   });
 
   courses.push(...parseTableCourses(text));
-  return uniqueCourses(courses).sort(compareCourses);
+  return uniqueCourses(courses).filter(isReliableCourse).sort(compareCourses);
 }
 
 /**
@@ -182,7 +183,10 @@ function splitTableCells(text) {
 }
 
 function splitCourseDetails(text) {
-  const tokens = cleanupCourseText(text, { removeDay: true }).split(/\s+/).filter(isCourseLikeText);
+  const tokens = cleanupCourseText(text, { removeDay: true })
+    .split(/\s+/)
+    .filter(isCourseLikeText)
+    .filter((token) => !OCR_STOP_WORDS.has(token));
   if (!tokens.length) {
     return { name: '', location: '', teacher: '' };
   }
@@ -219,6 +223,20 @@ function isCourseLikeText(text) {
   const value = String(text || '').trim();
   if (!value) return false;
   if (/^(?:周一|周二|周三|周四|周五|周六|周日|星期|节次|时间|课程|上午|下午|晚上|\d+)$/.test(value)) return false;
+  if (OCR_STOP_WORDS.has(value)) return false;
+  return /[\u4e00-\u9fa5A-Za-z]/.test(value);
+}
+
+function isReliableCourse(course) {
+  return isValidCourseName(course.name) && course.startTime < course.endTime;
+}
+
+function isValidCourseName(name) {
+  const value = String(name || '').replace(/\s+/g, '').trim();
+  if (!value || OCR_STOP_WORDS.has(value)) return false;
+  if (/^[\u4e00-\u9fa5]$/.test(value)) return false;
+  if (/^[A-Za-z]$/.test(value)) return false;
+  if (/^(?:周.|星期.|礼拜.|上午|下午|晚上|时间|地点|教师|备注|编辑|删除|导出)$/.test(value)) return false;
   return /[\u4e00-\u9fa5A-Za-z]/.test(value);
 }
 
@@ -298,7 +316,7 @@ function normalizeTime(hour, minute) {
 function uniqueCourses(courses) {
   const seen = new Set();
   return courses.filter((course) => {
-    if (!course.name || !course.startTime || !course.endTime) return false;
+    if (!course.name || !course.startTime || !course.endTime || !isValidCourseName(course.name)) return false;
     const key = [course.day || '', course.name, course.startTime, course.endTime, course.location || ''].join('|');
     if (seen.has(key)) return false;
     seen.add(key);

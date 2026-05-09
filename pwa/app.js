@@ -1,6 +1,7 @@
 const STORAGE_KEY = "pwa_courses_v1";
 const DAY_ORDER = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 const DAY_SORT = DAY_ORDER.reduce((map, day, index) => ({ ...map, [day]: index }), {});
+const OCR_STOP_WORDS = new Set(["早", "中", "晚", "上", "下", "周", "日", "和", "与", "及", "第", "节", "课", "课程", "课表", "时间", "地点", "教师", "老师", "备注", "编辑", "删除", "导出"]);
 const PERIOD_TIME_RANGES = {
   1: ["08:00", "08:45"],
   2: ["08:55", "09:40"],
@@ -18,6 +19,7 @@ const PERIOD_TIME_RANGES = {
 
 const state = {
   courses: loadCourses(),
+  pendingOcrCourses: [],
   deferredPrompt: null
 };
 
@@ -38,6 +40,10 @@ const refs = {
   parseTextBtn: document.getElementById("parseTextBtn"),
   imageInput: document.getElementById("imageInput"),
   ocrBtn: document.getElementById("ocrBtn"),
+  ocrResult: document.getElementById("ocrResult"),
+  ocrResultList: document.getElementById("ocrResultList"),
+  confirmOcrBtn: document.getElementById("confirmOcrBtn"),
+  cancelOcrBtn: document.getElementById("cancelOcrBtn"),
   ocrPreview: document.getElementById("ocrPreview"),
   installBtn: document.getElementById("installBtn"),
   toast: document.getElementById("toast")
@@ -57,6 +63,8 @@ function bindEvents() {
   refs.exportBtn.addEventListener("click", exportCourses);
   refs.parseTextBtn.addEventListener("click", importByText);
   refs.ocrBtn.addEventListener("click", importByImage);
+  refs.confirmOcrBtn.addEventListener("click", confirmOcrImport);
+  refs.cancelOcrBtn.addEventListener("click", clearOcrResult);
 
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
@@ -212,11 +220,16 @@ async function importByImage() {
     return;
   }
 
+  clearOcrResult();
   refs.ocrBtn.disabled = true;
   refs.ocrBtn.textContent = "识别中...";
 
   try {
-    const result = await Tesseract.recognize(file, "chi_sim+eng");
+    const image = await prepareImageForOcr(file);
+    const result = await Tesseract.recognize(image, "chi_sim+eng", {
+      preserve_interword_spaces: "1",
+      tessedit_pageseg_mode: "6"
+    });
     const text = result.data.text || "";
     const parsed = parseCourses(text);
     refs.ocrPreview.hidden = false;
@@ -225,20 +238,105 @@ async function importByImage() {
       : text.trim() || "未识别到文本";
 
     if (!parsed.length) {
-      notify("OCR完成，但未解析到课程，可复制结果后手动修正");
+      notify("OCR完成，但没有可靠课程，请裁剪清晰课表后重试");
       return;
     }
 
-    state.courses.push(...parsed.map((item) => ({ ...item, id: crypto.randomUUID() })));
-    persist();
-    render();
-    notify(`图片导入成功，新增 ${parsed.length} 节课程`);
+    state.pendingOcrCourses = parsed;
+    renderOcrCandidates();
+    notify(`识别到 ${parsed.length} 个候选，请确认后导入`);
   } catch (error) {
     notify("图片识别失败，请换清晰图片重试");
   } finally {
     refs.ocrBtn.disabled = false;
-    refs.ocrBtn.textContent = "识别图片并导入";
+    refs.ocrBtn.textContent = "识别图片";
   }
+}
+
+function confirmOcrImport() {
+  if (!state.pendingOcrCourses.length) {
+    notify("没有可导入的候选课程");
+    return;
+  }
+
+  state.courses.push(...state.pendingOcrCourses.map((item) => ({ ...item, id: crypto.randomUUID() })));
+  persist();
+  render();
+  notify(`已导入 ${state.pendingOcrCourses.length} 节课程`);
+  clearOcrResult();
+}
+
+function clearOcrResult() {
+  state.pendingOcrCourses = [];
+  refs.ocrResult.hidden = true;
+  refs.ocrResultList.innerHTML = "";
+  refs.ocrPreview.hidden = true;
+  refs.ocrPreview.textContent = "";
+}
+
+function renderOcrCandidates() {
+  refs.ocrResultList.innerHTML = "";
+  state.pendingOcrCourses.forEach((course) => {
+    const li = document.createElement("li");
+    li.className = "candidate-item";
+    li.innerHTML = `
+      <strong>${escapeHtml(course.name)}</strong>
+      <span>${escapeHtml(formatCourseTime(course))}</span>
+      <span>${escapeHtml(course.location || "-")}${course.teacher ? ` · ${escapeHtml(course.teacher)}` : ""}</span>
+    `;
+    refs.ocrResultList.appendChild(li);
+  });
+  refs.ocrResult.hidden = state.pendingOcrCourses.length === 0;
+}
+
+async function prepareImageForOcr(file) {
+  const image = await loadImageFromFile(file);
+  const maxSide = 2600;
+  const enlargeTo = 1600;
+  const naturalWidth = image.naturalWidth || image.width;
+  const naturalHeight = image.naturalHeight || image.height;
+  const largestSide = Math.max(naturalWidth, naturalHeight);
+  const scale = Math.min(maxSide / largestSide, Math.max(1, enlargeTo / largestSide));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(naturalWidth * scale);
+  canvas.height = Math.round(naturalHeight * scale);
+
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+  const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+  const data = imageData.data;
+
+  for (let index = 0; index < data.length; index += 4) {
+    const gray = data[index] * 0.299 + data[index + 1] * 0.587 + data[index + 2] * 0.114;
+    let value = (gray - 128) * 1.35 + 128;
+    if (value > 218) value = 255;
+    if (value < 82) value = 0;
+    data[index] = value;
+    data[index + 1] = value;
+    data[index + 2] = value;
+  }
+
+  context.putImageData(imageData, 0, 0);
+  return canvas;
+}
+
+function loadImageFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("image load failed"));
+    };
+    image.src = url;
+  });
 }
 
 function parseCourses(text) {
@@ -254,7 +352,7 @@ function parseCourses(text) {
   });
 
   list.push(...parseTableCourses(text));
-  return uniqueCourses(list).sort(compareCourses);
+  return uniqueCourses(list).filter(isReliableCourse).sort(compareCourses);
 }
 
 function getNormalizedRows(text) {
@@ -395,7 +493,8 @@ function splitTableCells(text) {
 function splitCourseDetails(text) {
   const tokens = cleanupCourseText(text, { removeDay: true })
     .split(/\s+/)
-    .filter(isCourseLikeText);
+    .filter(isCourseLikeText)
+    .filter((token) => !OCR_STOP_WORDS.has(token));
 
   if (!tokens.length) {
     return { name: "", location: "", teacher: "" };
@@ -433,6 +532,20 @@ function isCourseLikeText(text) {
   const value = String(text || "").trim();
   if (!value) return false;
   if (/^(?:周一|周二|周三|周四|周五|周六|周日|星期|节次|时间|课程|上午|下午|晚上|\d+)$/.test(value)) return false;
+  if (OCR_STOP_WORDS.has(value)) return false;
+  return /[\u4e00-\u9fa5A-Za-z]/.test(value);
+}
+
+function isReliableCourse(course) {
+  return isValidCourseName(course.name) && course.startTime < course.endTime;
+}
+
+function isValidCourseName(name) {
+  const value = String(name || "").replace(/\s+/g, "").trim();
+  if (!value || OCR_STOP_WORDS.has(value)) return false;
+  if (/^[\u4e00-\u9fa5]$/.test(value)) return false;
+  if (/^[A-Za-z]$/.test(value)) return false;
+  if (/^(?:周.|星期.|礼拜.|上午|下午|晚上|时间|地点|教师|备注|编辑|删除|导出)$/.test(value)) return false;
   return /[\u4e00-\u9fa5A-Za-z]/.test(value);
 }
 
@@ -512,7 +625,7 @@ function normalizeTime(hour, minute) {
 function uniqueCourses(courses) {
   const seen = new Set();
   return courses.filter((course) => {
-    if (!course.name || !course.startTime || !course.endTime) return false;
+    if (!course.name || !course.startTime || !course.endTime || !isValidCourseName(course.name)) return false;
     const key = [course.day || "", course.name, course.startTime, course.endTime, course.location || ""].join("|");
     if (seen.has(key)) return false;
     seen.add(key);
