@@ -1,24 +1,44 @@
 // utils/ocr.js
 
+const DAY_ORDER = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+const DAY_SORT = DAY_ORDER.reduce((map, day, index) => {
+  map[day] = index;
+  return map;
+}, {});
+const PERIOD_TIME_RANGES = {
+  1: ['08:00', '08:45'],
+  2: ['08:55', '09:40'],
+  3: ['10:00', '10:45'],
+  4: ['10:55', '11:40'],
+  5: ['14:00', '14:45'],
+  6: ['14:55', '15:40'],
+  7: ['16:00', '16:45'],
+  8: ['16:55', '17:40'],
+  9: ['19:00', '19:45'],
+  10: ['19:55', '20:40'],
+  11: ['20:50', '21:35'],
+  12: ['21:40', '22:25']
+};
+
 /**
  * 从文本中提取课程信息
  * @param {string} text - 输入的文本
  * @returns {Array} 课程数组
  */
 function extractCoursesFromText(text) {
-  if (!text) return [];
-
+  const rows = getNormalizedRows(text);
   const courses = [];
-  const lines = text.split('\n').filter(line => line.trim());
 
-  for (const line of lines) {
-    const course = parseCourseLine(line);
-    if (course) {
-      courses.push(course);
-    }
-  }
+  rows.forEach((row) => {
+    const explicitTimeCourse = parseTimeCourse(row);
+    if (explicitTimeCourse) courses.push(explicitTimeCourse);
 
-  return courses;
+    const periodCourse = parsePeriodCourse(row);
+    if (periodCourse) courses.push(periodCourse);
+  });
+
+  courses.push(...parseTableCourses(text));
+  return uniqueCourses(courses).sort(compareCourses);
 }
 
 /**
@@ -27,50 +47,271 @@ function extractCoursesFromText(text) {
  * @returns {Object|null} 课程对象或null
  */
 function parseCourseLine(line) {
-  line = line.trim();
-  if (!line) return null;
+  const row = normalizeOcrText(line);
+  return parseTimeCourse(row) || parsePeriodCourse(row);
+}
 
-  // 移除多余空格
-  line = line.replace(/\s+/g, ' ');
+function getNormalizedRows(text) {
+  return String(text || '')
+    .split(/\n+/)
+    .map(normalizeOcrText)
+    .filter(Boolean);
+}
 
-  // 正则表达式匹配多种格式
-  // 格式1: 课程名 时间 地点 教师
-  // 格式2: 课程名 开始时间-结束时间 地点 教师
-  // 格式3: 课程名 8:00-9:50 ...
+function normalizeOcrText(value) {
+  return String(value || '')
+    .replace(/[０-９]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+    .replace(/[：﹕]/g, ':')
+    .replace(/[－—–~～]/g, '-')
+    .replace(/[|｜]/g, ' | ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
-  const timeRegex = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/;
-  const match = line.match(timeRegex);
-
+function parseTimeCourse(row) {
+  const timeReg = /(\d{1,2})[:.点](\d{1,2})\s*(?:-|至|到)\s*(\d{1,2})[:.点](\d{1,2})/;
+  const match = row.match(timeReg);
   if (!match) return null;
 
-  const startHour = match[1].padStart(2, '0');
-  const startMin = match[2];
-  const endHour = match[3].padStart(2, '0');
-  const endMin = match[4];
+  const startTime = normalizeTime(match[1], match[2]);
+  const endTime = normalizeTime(match[3], match[4]);
+  const day = findDay(row);
+  const beforeTime = cleanupCourseText(row.slice(0, match.index), { removeDay: true });
+  const afterTime = cleanupCourseText(row.slice(match.index + match[0].length), { removeDay: true });
+  const beforeDetails = splitCourseDetails(beforeTime);
+  const afterDetails = splitCourseDetails(afterTime);
+  const details = {
+    name: beforeDetails.name || afterDetails.name,
+    location: afterDetails.location || beforeDetails.location,
+    teacher: afterDetails.teacher || beforeDetails.teacher
+  };
 
-  const startTime = `${startHour}:${startMin}`;
-  const endTime = `${endHour}:${endMin}`;
-
-  // 从原始行中提取课程名、地点、教师
-  const beforeTime = line.substring(0, match.index).trim();
-  const afterTime = line.substring(match.index + match[0].length).trim();
-
-  const name = beforeTime || '课程';
-  
-  // 解析地点和教师
-  const parts = afterTime.split(/\s+/);
-  const location = parts[0] || '';
-  const teacher = parts[1] || '';
+  if (!details.name) return null;
 
   return {
     id: Date.now().toString() + Math.random(),
-    name: name,
-    startTime: startTime,
-    endTime: endTime,
-    location: location,
-    teacher: teacher,
-    notes: ''
+    day,
+    name: details.name,
+    startTime,
+    endTime,
+    location: details.location,
+    teacher: details.teacher,
+    notes: day ? '图片导入' : ''
   };
+}
+
+function parsePeriodCourse(row) {
+  const day = findDay(row);
+  const period = findPeriod(row);
+  if (!day || !period) return null;
+
+  const timeRange = getTimeRangeFromPeriod(period.start, period.end);
+  if (!timeRange) return null;
+
+  const details = splitCourseDetails(
+    cleanupCourseText(row.replace(period.raw, ' ').replace(getDayPattern(day), ' '), { removeDay: true })
+  );
+  if (!details.name) return null;
+
+  return {
+    id: Date.now().toString() + Math.random(),
+    day,
+    name: details.name,
+    startTime: timeRange.startTime,
+    endTime: timeRange.endTime,
+    location: details.location,
+    teacher: details.teacher,
+    notes: `图片导入 ${period.label}`
+  };
+}
+
+function parseTableCourses(text) {
+  const rows = getNormalizedRows(text);
+  const headerIndex = rows.findIndex((row) => findHeaderDays(row).length >= 2);
+  if (headerIndex < 0) return [];
+
+  const days = findHeaderDays(rows[headerIndex]);
+  const courses = [];
+
+  rows.slice(headerIndex + 1).forEach((row) => {
+    const period = findPeriod(row);
+    if (!period) return;
+
+    const timeRange = getTimeRangeFromPeriod(period.start, period.end);
+    if (!timeRange) return;
+
+    const body = cleanupCourseText(row.replace(period.raw, ' '), { removeDay: false });
+    const cells = splitTableCells(body);
+    const usableCells = cells.length >= days.length ? cells.slice(0, days.length) : cells;
+
+    usableCells.forEach((cell, index) => {
+      const details = splitCourseDetails(cell);
+      if (!details.name) return;
+
+      courses.push({
+        id: Date.now().toString() + Math.random(),
+        day: days[index],
+        name: details.name,
+        startTime: timeRange.startTime,
+        endTime: timeRange.endTime,
+        location: details.location,
+        teacher: details.teacher,
+        notes: `图片导入 ${period.label}`
+      });
+    });
+  });
+
+  return courses;
+}
+
+function splitTableCells(text) {
+  const normalized = text.replace(/[|｜]/g, '\t').replace(/[,，;；]/g, '\t').trim();
+  let cells = normalized
+    .split(/\t+|\s{2,}/)
+    .map((cell) => cleanupCourseText(cell, { removeDay: true }))
+    .filter(Boolean);
+
+  if (cells.length <= 1) {
+    cells = normalized
+      .split(/\s+/)
+      .map((cell) => cleanupCourseText(cell, { removeDay: true }))
+      .filter(Boolean);
+  }
+
+  return cells.filter(isCourseLikeText);
+}
+
+function splitCourseDetails(text) {
+  const tokens = cleanupCourseText(text, { removeDay: true }).split(/\s+/).filter(isCourseLikeText);
+  if (!tokens.length) {
+    return { name: '', location: '', teacher: '' };
+  }
+
+  const teacherIndex = tokens.findIndex((token) => /老师|教师|教授|讲师|助教/.test(token));
+  const locationIndex = tokens.findIndex((token) => /楼|室|教室|校区|馆|实验|机房|中心|[A-Z]\d{2,}/i.test(token));
+  const firstMetaIndex = [locationIndex, teacherIndex].filter((index) => index >= 0).sort((a, b) => a - b)[0];
+  const nameTokens = firstMetaIndex === undefined ? [tokens[0]] : tokens.slice(0, firstMetaIndex);
+  const restTokens = firstMetaIndex === undefined ? tokens.slice(1) : tokens.slice(firstMetaIndex);
+
+  return {
+    name: nameTokens.join(' ').trim(),
+    location: restTokens.find((token) => /楼|室|教室|校区|馆|实验|机房|中心|[A-Z]\d{2,}/i.test(token)) || '',
+    teacher: restTokens.find((token) => /老师|教师|教授|讲师|助教/.test(token)) || ''
+  };
+}
+
+function cleanupCourseText(text, options = {}) {
+  let result = normalizeOcrText(text)
+    .replace(/(?:第?\d{1,2}(?:-\d{1,2})?节|上课|课程|课表|节次|时间|上午|下午|晚上)/g, ' ')
+    .replace(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day)?\b/gi, ' ')
+    .replace(/[-_—|｜]+/g, ' ');
+
+  if (options.removeDay) {
+    DAY_ORDER.forEach((day) => {
+      result = result.replace(getDayPattern(day), ' ');
+    });
+  }
+
+  return result.replace(/\s+/g, ' ').trim();
+}
+
+function isCourseLikeText(text) {
+  const value = String(text || '').trim();
+  if (!value) return false;
+  if (/^(?:周一|周二|周三|周四|周五|周六|周日|星期|节次|时间|课程|上午|下午|晚上|\d+)$/.test(value)) return false;
+  return /[\u4e00-\u9fa5A-Za-z]/.test(value);
+}
+
+function findDay(text) {
+  for (const day of DAY_ORDER) {
+    if (getDayPattern(day).test(text)) return day;
+  }
+  return '';
+}
+
+function getDayPattern(day) {
+  const dayName = day.replace('周', '');
+  const english = {
+    一: 'Mon(?:day)?',
+    二: 'Tue(?:sday)?',
+    三: 'Wed(?:nesday)?',
+    四: 'Thu(?:rsday)?',
+    五: 'Fri(?:day)?',
+    六: 'Sat(?:urday)?',
+    日: 'Sun(?:day)?'
+  }[dayName];
+  const chinese = dayName === '日' ? '(?:周|星期|礼拜)\\s*(?:日|天)' : `(?:周|星期|礼拜)\\s*${dayName}`;
+  return new RegExp(`${chinese}|\\b${english}\\b`, 'i');
+}
+
+function findHeaderDays(row) {
+  const found = [];
+  DAY_ORDER.forEach((day) => {
+    const match = row.match(getDayPattern(day));
+    if (match) found.push({ day, index: match.index });
+  });
+
+  if (found.length >= 2) {
+    return found.sort((a, b) => a.index - b.index).map((item) => item.day);
+  }
+
+  const bareDays = row
+    .split(/\s+|[|｜,，]/)
+    .map((token) => ({ 一: '周一', 二: '周二', 三: '周三', 四: '周四', 五: '周五', 六: '周六', 日: '周日', 天: '周日' }[token]))
+    .filter(Boolean);
+
+  return bareDays.length >= 2 ? bareDays : [];
+}
+
+function findPeriod(text) {
+  const match =
+    text.match(/(?:第\s*)?(\d{1,2})\s*(?:-|至|到)?\s*(\d{1,2})?\s*(?:节|课时|大节)/) ||
+    text.match(/(?:^|\s)(\d{1,2})\s*(?:-|至|到)\s*(\d{1,2})(?=\s|$)/);
+  if (!match) return null;
+
+  const start = Number(match[1]);
+  const end = Number(match[2] || match[1]);
+
+  return {
+    raw: match[0],
+    start: Math.min(start, end),
+    end: Math.max(start, end),
+    label: start === end ? `第${start}节` : `第${Math.min(start, end)}-${Math.max(start, end)}节`
+  };
+}
+
+function getTimeRangeFromPeriod(start, end) {
+  const startRange = PERIOD_TIME_RANGES[start];
+  const endRange = PERIOD_TIME_RANGES[end];
+  if (!startRange || !endRange) return null;
+
+  return {
+    startTime: startRange[0],
+    endTime: endRange[1]
+  };
+}
+
+function normalizeTime(hour, minute) {
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+function uniqueCourses(courses) {
+  const seen = new Set();
+  return courses.filter((course) => {
+    if (!course.name || !course.startTime || !course.endTime) return false;
+    const key = [course.day || '', course.name, course.startTime, course.endTime, course.location || ''].join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function compareCourses(a, b) {
+  const dayA = DAY_SORT[a.day] !== undefined ? DAY_SORT[a.day] : 99;
+  const dayB = DAY_SORT[b.day] !== undefined ? DAY_SORT[b.day] : 99;
+  const dayDiff = dayA - dayB;
+  if (dayDiff !== 0) return dayDiff;
+  return a.startTime.localeCompare(b.startTime);
 }
 
 /**

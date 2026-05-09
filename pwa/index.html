@@ -49,7 +49,7 @@
 
     <section class="card">
       <h2>文本导入</h2>
-      <p class="muted">每行一节课，格式：课程名 08:00-09:50 地点 教师</p>
+      <p class="muted">每行一节课，支持：课程名 08:00-09:50 地点 教师；或 周一 第1-2节 课程名 地点 教师</p>
       <textarea id="textImport" rows="5" placeholder="高等数学 08:00-09:50 教学楼A101 王老师"></textarea>
       <div class="actions">
         <button class="btn" id="parseTextBtn" type="button">解析并导入</button>
@@ -58,7 +58,7 @@
 
     <section class="card">
       <h2>图片导入（OCR）</h2>
-      <p class="muted">首次识别会加载OCR库，可能稍慢。</p>
+      <p class="muted">首次识别会加载OCR库，识别后会自动尝试转成课程。</p>
       <input id="imageInput" type="file" accept="image/*" />
       <div class="actions">
         <button class="btn" id="ocrBtn" type="button">识别图片并导入</button>
